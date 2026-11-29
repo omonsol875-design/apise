@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>APISE — AI Assistant</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      color: #202124;
+      background: #f7f8fa;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      padding: 20px;
+      background: white;
+      border-bottom: 1px solid #e5e7eb;
+      font-size: 22px;
+      font-weight: bold;
+    }
+    main {
+      width: min(800px, 100%);
+      margin: 0 auto;
+      padding: 20px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+    #status {
+      color: #526174;
+      font-size: 14px;
+      min-height: 24px;
+      margin-bottom: 12px;
+    }
+    #chat {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      padding-bottom: 20px;
+    }
+    .message {
+      max-width: 85%;
+      padding: 12px 16px;
+      border-radius: 14px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    .user {
+      background: #2563eb;
+      color: white;
+      align-self: flex-end;
+    }
+    .ai {
+      background: white;
+      border: 1px solid #e5e7eb;
+      align-self: flex-start;
+    }
+    form {
+      display: flex;
+      gap: 10px;
+      padding-top: 12px;
+      border-top: 1px solid #e5e7eb;
+    }
+    input {
+      flex: 1;
+      min-width: 0;
+      padding: 13px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      font-size: 16px;
+    }
+    button {
+      padding: 0 18px;
+      border: 0;
+      border-radius: 10px;
+      background: #2563eb;
+      color: white;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    button:disabled { opacity: 0.6; cursor: wait; }
+  </style>
+</head>
+<body>
+  <header>APISE <span style="font-size:14px;font-weight:normal;color:#64748b">AI Assistant</span></header>
+  <main>
+    <div id="status">APISE is ready to load its AI model.</div>
+    <div id="chat" aria-live="polite">
+      <div class="message ai">Hi! I’m APISE. Send a message to get started.</div>
+    </div>
+    <form id="form">
+      <input id="message" type="text" placeholder="Write a message…" autocomplete="off" required>
+      <button id="send" type="submit">Send</button>
+    </form>
+  </main>
+
+  <script type="module">
+    import * as webllm from "https://esm.run/@mlc-ai/web-llm";
+
+    const model = "Qwen2.5-0.5B-Instruct-q4f16_1-MLC";
+    const statusBox = document.getElementById("status");
+    const chat = document.getElementById("chat");
+    const form = document.getElementById("form");
+    const input = document.getElementById("message");
+    const sendButton = document.getElementById("send");
+
+    let engine = null;
+    const messages = [
+      {
+        role: "system",
+        content: "You are APISE, a friendly and helpful AI assistant. Be clear and useful."
+      }
+    ];
+
+    function addMessage(text, kind) {
+      const bubble = document.createElement("div");
+      bubble.className = `message ${kind}`;
+      bubble.textContent = text;
+      chat.appendChild(bubble);
+      bubble.scrollIntoView({ behavior: "smooth", block: "end" });
+      return bubble;
+    }
+
+    async function loadModel() {
+      if (engine) return engine;
+
+      if (!navigator.gpu) {
+        throw new Error("This browser doesn’t support WebGPU. Try the latest Google Chrome on a compatible device.");
+      }
+
+      statusBox.textContent = "Loading the AI model. The first download is large, so this may take a while…";
+      engine = await webllm.CreateMLCEngine(model, {
+        initProgressCallback: (progress) => {
+          statusBox.textContent = progress.text || "Loading the AI model…";
+        }
+      });
+      statusBox.textContent = "AI model loaded. You can chat with APISE.";
+      return engine;
+    }
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const text = input.value.trim();
+      if (!text) return;
+
+      input.value = "";
+      addMessage(text, "user");
+      messages.push({ role: "user", content: text });
+      sendButton.disabled = true;
+
+      const replyBubble = addMessage("Thinking…", "ai");
+
+      try {
+        const ai = await loadModel();
+        const result = await ai.chat.completions.create({
+          messages,
+          temperature: 0.7,
+          max_tokens: 400
+        });
+        const reply = result.choices[0].message.content || "I couldn’t make a response.";
+        replyBubble.textContent = reply;
+        messages.push({ role: "assistant", content: reply });
+      } catch (error) {
+        replyBubble.textContent = error.message || "Something went wrong while starting the AI.";
+        statusBox.textContent = "APISE couldn’t start the AI model.";
+      } finally {
+        sendButton.disabled = false;
+        input.focus();
+      }
+    });
+  </script>
+</body>
+</html>
