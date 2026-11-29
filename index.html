@@ -7,117 +7,123 @@
   <style>
     * { box-sizing: border-box; }
     body {
-      margin: 0;
-      font-family: Arial, sans-serif;
-      color: #202124;
-      background: #f7f8fa;
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
+      margin: 0; min-height: 100vh; display: flex; flex-direction: column;
+      font-family: Arial, sans-serif; color: #202124; background: #f7f8fa;
     }
     header {
-      padding: 20px;
-      background: white;
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 16px; padding: 16px 20px; background: white;
       border-bottom: 1px solid #e5e7eb;
-      font-size: 22px;
-      font-weight: bold;
+    }
+    header strong { font-size: 22px; }
+    header small { display: block; margin-top: 4px; color: #64748b; }
+    label { color: #526174; font-size: 14px; }
+    select, input, button {
+      padding: 11px; border: 1px solid #cbd5e1; border-radius: 9px;
+      font: inherit;
     }
     main {
-      width: min(800px, 100%);
-      margin: 0 auto;
-      padding: 20px;
-      flex: 1;
-      display: flex;
-      flex-direction: column;
+      width: min(850px, 100%); flex: 1; margin: 0 auto; padding: 18px;
+      display: flex; flex-direction: column;
     }
-    #status {
-      color: #526174;
-      font-size: 14px;
-      min-height: 24px;
-      margin-bottom: 12px;
-    }
+    #status { min-height: 24px; margin-bottom: 10px; color: #526174; font-size: 14px; }
     #chat {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-      padding-bottom: 20px;
+      flex: 1; min-height: 260px; display: flex; flex-direction: column;
+      gap: 12px; padding-bottom: 18px;
     }
     .message {
-      max-width: 85%;
-      padding: 12px 16px;
-      border-radius: 14px;
-      line-height: 1.5;
-      white-space: pre-wrap;
-      overflow-wrap: anywhere;
+      max-width: 88%; padding: 12px 16px; border-radius: 14px;
+      line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere;
     }
-    .user {
-      background: #2563eb;
-      color: white;
-      align-self: flex-end;
+    .user { align-self: flex-end; color: white; background: #2563eb; }
+    .ai { align-self: flex-start; background: white; border: 1px solid #e5e7eb; }
+    form { display: flex; gap: 8px; }
+    #message, #expression { flex: 1; min-width: 0; }
+    button { cursor: pointer; color: white; background: #2563eb; border: 0; }
+    button:disabled { opacity: .6; cursor: wait; }
+    #clear { align-self: flex-end; margin: 10px 0; color: #334155; background: transparent; border: 1px solid #cbd5e1; }
+    details { margin-top: 12px; padding: 12px; background: white; border: 1px solid #e5e7eb; border-radius: 10px; }
+    summary { cursor: pointer; font-weight: bold; }
+    #calcResult { min-height: 24px; margin-top: 8px; color: #334155; }
+    @media (max-width: 520px) {
+      header { align-items: flex-start; flex-direction: column; }
+      .message { max-width: 95%; }
     }
-    .ai {
-      background: white;
-      border: 1px solid #e5e7eb;
-      align-self: flex-start;
-    }
-    form {
-      display: flex;
-      gap: 10px;
-      padding-top: 12px;
-      border-top: 1px solid #e5e7eb;
-    }
-    input {
-      flex: 1;
-      min-width: 0;
-      padding: 13px;
-      border: 1px solid #cbd5e1;
-      border-radius: 10px;
-      font-size: 16px;
-    }
-    button {
-      padding: 0 18px;
-      border: 0;
-      border-radius: 10px;
-      background: #2563eb;
-      color: white;
-      font-size: 16px;
-      cursor: pointer;
-    }
-    button:disabled { opacity: 0.6; cursor: wait; }
   </style>
 </head>
 <body>
-  <header>APISE <span style="font-size:14px;font-weight:normal;color:#64748b">AI Assistant</span></header>
-  <main>
-    <div id="status">APISE is ready to load its AI model.</div>
-    <div id="chat" aria-live="polite">
-      <div class="message ai">Hi! I’m APISE. Send a message to get started.</div>
+  <header>
+    <div>
+      <strong>APISE</strong>
+      <small>Your chat is saved in this browser on this device.</small>
     </div>
+    <label for="mode">Chat mode
+      <select id="mode">
+        <option value="general">General</option>
+        <option value="study">Study</option>
+        <option value="research">Research</option>
+        <option value="roleplay">Roleplay</option>
+      </select>
+    </label>
+  </header>
+
+  <main>
+    <div id="status">APISE is ready. Send a message to load the AI model.</div>
+    <div id="chat" aria-live="polite"></div>
+
     <form id="form">
       <input id="message" type="text" placeholder="Write a message…" autocomplete="off" required>
       <button id="send" type="submit">Send</button>
     </form>
+
+    <button id="clear" type="button">Clear saved chat</button>
+
+    <details>
+      <summary>Calculator</summary>
+      <p>Use numbers, +, −, ×, ÷, powers (^), and parentheses.</p>
+      <form id="calcForm">
+        <input id="expression" type="text" inputmode="decimal" placeholder="Example: (12 + 8) / 4">
+        <button type="submit">Calculate</button>
+      </form>
+      <div id="calcResult" aria-live="polite"></div>
+    </details>
   </main>
 
   <script type="module">
     import * as webllm from "https://esm.run/@mlc-ai/web-llm";
+
     const model = "Qwen2.5-3B-Instruct-q4f16_1-MLC";
-    const statusBox = document.getElementById("status");
+    const storageKey = "apise-chat-v1";
     const chat = document.getElementById("chat");
-    const form = document.getElementById("form");
+    const statusBox = document.getElementById("status");
     const input = document.getElementById("message");
     const sendButton = document.getElementById("send");
+    const modePicker = document.getElementById("mode");
 
     let engine = null;
-    const messages = [
-      {
-        role: "system",
-        content: "You are APISE, a friendly and helpful AI assistant. Be clear and useful."
-      }
-    ];
+    let history = [];
 
-    function addMessage(text, kind) {
+    try {
+      const saved = JSON.parse(localStorage.getItem(storageKey) || "[]");
+      if (Array.isArray(saved)) {
+        history = saved.filter(item =>
+          (item.role === "user" || item.role === "assistant") &&
+          typeof item.content === "string"
+        );
+      }
+    } catch {
+      history = [];
+    }
+
+    function saveHistory() {
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(history));
+      } catch {
+        statusBox.textContent = "Couldn’t save this chat in the browser.";
+      }
+    }
+
+    function addBubble(text, kind) {
       const bubble = document.createElement("div");
       bubble.className = `message ${kind}`;
       bubble.textContent = text;
@@ -126,51 +132,172 @@
       return bubble;
     }
 
+    function renderHistory() {
+      chat.replaceChildren();
+      if (history.length === 0) {
+        addBubble("Hi! I’m APISE. Choose a mode and send a message to get started.", "ai");
+        return;
+      }
+      for (const item of history) {
+        addBubble(item.content, item.role === "user" ? "user" : "ai");
+      }
+    }
+    renderHistory();
+
+    const modeInstructions = {
+      general: "Be friendly, clear, and useful.",
+      study: "Act as a patient study tutor. Explain ideas step by step, give examples, and help the student learn rather than only giving answers.",
+      research: "Help plan research and explain material the user provides. You cannot browse the live web. Do not invent sources or claim you checked a source; ask the user to paste text or details when needed.",
+      roleplay: "Join fictional roleplay while keeping it light, respectful, and age-appropriate."
+    };
+
+    function systemPrompt() {
+      const today = new Intl.DateTimeFormat("en-AU", { dateStyle: "full" }).format(new Date());
+      return `You are APISE, a helpful AI assistant. Today's date is ${today}. ${modeInstructions[modePicker.value]}`;
+    }
+
     async function loadModel() {
       if (engine) return engine;
-
       if (!navigator.gpu) {
-        throw new Error("This browser doesn’t support WebGPU. Try the latest Google Chrome on a compatible device.");
+        throw new Error("This browser or device doesn’t support WebGPU. Try an up-to-date Google Chrome on a compatible device.");
       }
 
-      statusBox.textContent = "Loading the AI model. The first download is large, so this may take a while…";
+      statusBox.textContent = "Downloading and loading the AI model. The first download may take a while…";
       engine = await webllm.CreateMLCEngine(model, {
-        initProgressCallback: (progress) => {
+        initProgressCallback: progress => {
           statusBox.textContent = progress.text || "Loading the AI model…";
         }
       });
-      statusBox.textContent = "AI model loaded. You can chat with APISE.";
+      statusBox.textContent = "AI model loaded.";
       return engine;
     }
 
-    form.addEventListener("submit", async (event) => {
+    document.getElementById("form").addEventListener("submit", async event => {
       event.preventDefault();
       const text = input.value.trim();
       if (!text) return;
 
       input.value = "";
-      addMessage(text, "user");
-      messages.push({ role: "user", content: text });
-      sendButton.disabled = true;
+      history.push({ role: "user", content: text });
+      saveHistory();
+      addBubble(text, "user");
 
-      const replyBubble = addMessage("Thinking…", "ai");
+      const replyBubble = addBubble("Thinking…", "ai");
+      sendButton.disabled = true;
 
       try {
         const ai = await loadModel();
-        const result = await ai.chat.completions.create({
-          messages,
+        const promptMessages = [
+          { role: "system", content: systemPrompt() },
+          ...history.slice(-20)
+        ];
+
+        const stream = await ai.chat.completions.create({
+          messages: promptMessages,
           temperature: 0.7,
-          max_tokens: 400
+          max_tokens: 250,
+          stream: true
         });
-        const reply = result.choices[0].message.content || "I couldn’t make a response.";
+
+        let reply = "";
+        for await (const chunk of stream) {
+          const part = chunk.choices?.[0]?.delta?.content || "";
+          reply += part;
+          if (reply) replyBubble.textContent = reply;
+        }
+
+        if (!reply) reply = "I couldn’t make a response.";
         replyBubble.textContent = reply;
-        messages.push({ role: "assistant", content: reply });
+        history.push({ role: "assistant", content: reply });
+        saveHistory();
+        statusBox.textContent = "Reply complete. Chat saved in this browser.";
       } catch (error) {
         replyBubble.textContent = error.message || "Something went wrong while starting the AI.";
-        statusBox.textContent = "APISE couldn’t start the AI model.";
+        statusBox.textContent = "APISE couldn’t complete that message.";
       } finally {
         sendButton.disabled = false;
         input.focus();
+      }
+    });
+
+    document.getElementById("clear").addEventListener("click", () => {
+      history = [];
+      localStorage.removeItem(storageKey);
+      renderHistory();
+      statusBox.textContent = "Saved chat cleared from this browser.";
+    });
+
+    function calculate(expression) {
+      const compact = expression.replace(/\s+/g, "");
+      const tokens = compact.match(/\d+(?:\.\d*)?|\.\d+|[()+\-*/^]/g);
+      if (!tokens || tokens.join("") !== compact) throw new Error("Use only numbers and + − × ÷ ^ ( ).");
+
+      let index = 0;
+
+      function primary() {
+        const token = tokens[index++];
+        if (token === "(") {
+          const value = addSubtract();
+          if (tokens[index++] !== ")") throw new Error("Check the parentheses.");
+          return value;
+        }
+        if (!token || !/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(token)) {
+          throw new Error("Check the calculation.");
+        }
+        return Number(token);
+      }
+
+      function power() {
+        const base = primary();
+        if (tokens[index] === "^") {
+          index++;
+          return Math.pow(base, unary());
+        }
+        return base;
+      }
+
+      function unary() {
+        if (tokens[index] === "+") { index++; return unary(); }
+        if (tokens[index] === "-") { index++; return -unary(); }
+        return power();
+      }
+
+      function multiplyDivide() {
+        let value = unary();
+        while (tokens[index] === "*" || tokens[index] === "/") {
+          const operator = tokens[index++];
+          const next = unary();
+          if (operator === "/" && next === 0) throw new Error("You can’t divide by zero.");
+          value = operator === "*" ? value * next : value / next;
+        }
+        return value;
+      }
+
+      function addSubtract() {
+        let value = multiplyDivide();
+        while (tokens[index] === "+" || tokens[index] === "-") {
+          const operator = tokens[index++];
+          const next = multiplyDivide();
+          value = operator === "+" ? value + next : value - next;
+        }
+        return value;
+      }
+
+      const result = addSubtract();
+      if (index !== tokens.length || !Number.isFinite(result)) {
+        throw new Error("Check the calculation.");
+      }
+      return result;
+    }
+
+    document.getElementById("calcForm").addEventListener("submit", event => {
+      event.preventDefault();
+      const resultBox = document.getElementById("calcResult");
+      try {
+        const result = calculate(document.getElementById("expression").value);
+        resultBox.textContent = `Answer: ${result}`;
+      } catch (error) {
+        resultBox.textContent = error.message;
       }
     });
   </script>
