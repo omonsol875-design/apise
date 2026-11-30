@@ -16,6 +16,8 @@
       border-bottom: 1px solid #e5e7eb;
     }
     header strong { font-size: 22px; }
+    .brand { display: flex; align-items: center; gap: 10px; }
+.robot-face { width: 48px; height: 48px; flex: none; }
     header small { display: block; margin-top: 4px; color: #64748b; }
     label { color: #526174; font-size: 14px; }
     select, input, button {
@@ -41,6 +43,16 @@
     #message, #expression { flex: 1; min-width: 0; }
     button { cursor: pointer; color: white; background: #2563eb; border: 0; }
     button:disabled { opacity: .6; cursor: wait; }
+    .listen-button {
+  display: block;
+  margin-top: 10px;
+  padding: 6px 10px;
+  color: #1d4ed8;
+  background: #eaf2ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 8px;
+  font-size: 13px;
+}
     #clear { align-self: flex-end; margin: 10px 0; color: #334155; background: transparent; border: 1px solid #cbd5e1; }
     details { margin-top: 12px; padding: 12px; background: white; border: 1px solid #e5e7eb; border-radius: 10px; }
     summary { cursor: pointer; font-weight: bold; }
@@ -54,7 +66,20 @@
 <body>
   <header>
     <div>
-      <strong>APISE</strong>
+      <div class="brand">
+        <svg class="robot-face" viewBox="0 0 64 64" role="img" aria-label="APISE robot">
+          <path d="M32 12V7" stroke="#356477" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="32" cy="6" r="4" fill="#ffb45b"/>
+          <rect x="9" y="15" width="46" height="42" rx="15" fill="#bde8f5" stroke="#356477" stroke-width="3"/>
+          <rect x="16" y="23" width="32" height="22" rx="11" fill="white" stroke="#356477" stroke-width="2"/>
+          <circle cx="26" cy="33" r="4" fill="#29434e"/>
+          <circle cx="38" cy="33" r="4" fill="#29434e"/>
+          <path d="M27 39Q32 43 37 39" fill="none" stroke="#e58d78" stroke-width="2.5" stroke-linecap="round"/>
+          <circle cx="18" cy="48" r="2" fill="#ffb45b"/>
+          <circle cx="46" cy="48" r="2" fill="#ffb45b"/>
+        </svg>
+        <strong>APISE</strong>
+      </div>
       <small>Your chat is saved in this browser on this device.</small>
     </div>
     <label for="mode">Chat mode
@@ -131,7 +156,26 @@
       bubble.scrollIntoView({ behavior: "smooth", block: "end" });
       return bubble;
     }
+function addListenButton(bubble) {
+  const reply = bubble.textContent.trim();
+  if (!reply || !("speechSynthesis" in window)) return;
 
+  bubble.dataset.reply = reply;
+
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "listen-button";
+  button.textContent = "🔊 Listen";
+
+  button.addEventListener("click", () => {
+    window.speechSynthesis.cancel();
+    const voice = new SpeechSynthesisUtterance(bubble.dataset.reply);
+    voice.lang = "en-AU";
+    window.speechSynthesis.speak(voice);
+  });
+
+  bubble.appendChild(button);
+}
     function renderHistory() {
       chat.replaceChildren();
       if (history.length === 0) {
@@ -139,7 +183,8 @@
         return;
       }
       for (const item of history) {
-        addBubble(item.content, item.role === "user" ? "user" : "ai");
+const bubble = addBubble(item.content, item.role === "user" ? "user" : "ai");
+if (item.role === "assistant") addListenButton(bubble);
       }
     }
     renderHistory();
@@ -208,6 +253,7 @@
 
         if (!reply) reply = "I couldn’t make a response.";
         replyBubble.textContent = reply;
+        addListenButton(replyBubble);
         history.push({ role: "assistant", content: reply });
         saveHistory();
         statusBox.textContent = "Reply complete. Chat saved in this browser.";
