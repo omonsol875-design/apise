@@ -138,7 +138,9 @@
         <input id="message" type="text" placeholder="Write a message…" autocomplete="off" required>
         <button id="send" type="submit">Send</button>
       </form>
-
+<button id="googleSearch" type="button" style="margin: 10px 0;">
+  Find articles on Google
+</button>
       <details>
         <summary>Calculator</summary>
         <p>Use numbers, +, −, ×, ÷, powers (^), and parentheses.</p>
@@ -170,7 +172,7 @@
     const modeInstructions = {
       general: "Be friendly, clear, and useful.",
       study: "Be a patient study tutor. Explain ideas step by step and help the student learn.",
-      research: "Help plan research and explain material the user provides. You cannot browse the live web. Do not invent sources or claim you checked a source.",
+      research: "Help with research using article text the user provides. You cannot search the web or open links directly. Base sourced claims only on the supplied text, name the source the user provided, and say when the text does not support an answer. Do not invent sources.",
       roleplay: "Join fictional roleplay while keeping it kind, non-explicit, and age-appropriate."
     };
 
@@ -372,10 +374,10 @@
         const stream = await ai.chat.completions.create({
           messages: [
             { role: "system", content: systemPrompt(chat) },
-            ...chat.messages.slice(-20)
+            ...chat.messages.slice(-10)
           ],
           temperature: 0.7,
-          max_tokens: 250,
+          max_tokens: 180,
           stream: true
         });
 
@@ -398,7 +400,25 @@
         document.getElementById("message").focus();
       }
     });
+document.getElementById("googleSearch").addEventListener("click", () => {
+  const messageInput = document.getElementById("message");
+  const currentQuestion = messageInput.value.trim();
+  const previousQuestion =
+    [...activeChat().messages].reverse().find(item => item.role === "user")?.content || "";
+  const query = currentQuestion || previousQuestion;
 
+  if (!query) {
+    statusBox.textContent = "Type a question first, then click Find articles on Google.";
+    return;
+  }
+
+  statusBox.textContent = "Google results opened in a new tab. Choose an article and paste its text into APISE.";
+  window.open(
+    `https://www.google.com/search?q=${encodeURIComponent(query)}`,
+    "_blank",
+    "noopener,noreferrer"
+  );
+});
     function calculate(expression) {
       const compact = expression.replace(/\s+/g, "");
       const tokens = compact.match(/\d+(?:\.\d*)?|\.\d+|[()+\-*/^]/g);
