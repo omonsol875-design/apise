@@ -12,53 +12,73 @@
     }
     header {
       display: flex; justify-content: space-between; align-items: center;
-      gap: 16px; padding: 16px 20px; background: white;
+      gap: 16px; padding: 14px 20px; background: white;
       border-bottom: 1px solid #e5e7eb;
     }
-    header strong { font-size: 22px; }
     .brand { display: flex; align-items: center; gap: 10px; }
-.robot-face { width: 48px; height: 48px; flex: none; }
+    .robot-face { width: 48px; height: 48px; flex: none; }
+    header strong { font-size: 22px; }
     header small { display: block; margin-top: 4px; color: #64748b; }
     label { color: #526174; font-size: 14px; }
     select, input, button {
-      padding: 11px; border: 1px solid #cbd5e1; border-radius: 9px;
+      padding: 10px; border: 1px solid #cbd5e1; border-radius: 9px;
       font: inherit;
     }
+    button { cursor: pointer; color: white; background: #2563eb; border: 0; }
+    button:disabled { opacity: .6; cursor: wait; }
     main {
-      width: min(850px, 100%); flex: 1; margin: 0 auto; padding: 18px;
-      display: flex; flex-direction: column;
+      width: min(1100px, 100%); flex: 1; margin: 0 auto; padding: 16px;
+      display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 16px;
     }
-    #status { min-height: 24px; margin-bottom: 10px; color: #526174; font-size: 14px; }
+    .sidebar, .workspace {
+      background: white; border: 1px solid #e5e7eb; border-radius: 12px;
+    }
+    .sidebar { padding: 12px; }
+    #newChat { width: 100%; margin-bottom: 12px; }
+    #chatList { display: flex; flex-direction: column; gap: 6px; }
+    .chat-choice {
+      width: 100%; overflow: hidden; text-align: left; text-overflow: ellipsis;
+      white-space: nowrap; color: #334155; background: #f1f5f9;
+    }
+    .chat-choice.active { color: white; background: #64748b; }
+    .workspace { min-height: 65vh; padding: 14px; display: flex; flex-direction: column; }
+    #status { min-height: 22px; margin-bottom: 8px; color: #526174; font-size: 14px; }
     #chat {
-      flex: 1; min-height: 260px; display: flex; flex-direction: column;
-      gap: 12px; padding-bottom: 18px;
+      flex: 1; min-height: 240px; max-height: 62vh; overflow-y: auto;
+      display: flex; flex-direction: column; gap: 12px; padding: 4px 2px 14px;
     }
     .message {
       max-width: 88%; padding: 12px 16px; border-radius: 14px;
       line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere;
     }
     .user { align-self: flex-end; color: white; background: #2563eb; }
-    .ai { align-self: flex-start; background: white; border: 1px solid #e5e7eb; }
-    form { display: flex; gap: 8px; }
-    #message, #expression { flex: 1; min-width: 0; }
-    button { cursor: pointer; color: white; background: #2563eb; border: 0; }
-    button:disabled { opacity: .6; cursor: wait; }
+    .ai { align-self: flex-start; background: #f8fafc; border: 1px solid #e5e7eb; }
     .listen-button {
-  display: block;
-  margin-top: 10px;
-  padding: 6px 10px;
-  color: #1d4ed8;
-  background: #eaf2ff;
-  border: 1px solid #bfdbfe;
-  border-radius: 8px;
-  font-size: 13px;
-}
-    #clear { align-self: flex-end; margin: 10px 0; color: #334155; background: transparent; border: 1px solid #cbd5e1; }
-    details { margin-top: 12px; padding: 12px; background: white; border: 1px solid #e5e7eb; border-radius: 10px; }
+      display: block; margin-top: 10px; padding: 6px 10px;
+      color: #1d4ed8; background: #eaf2ff; border: 1px solid #bfdbfe;
+      border-radius: 8px; font-size: 13px;
+    }
+    .thinking-robot {
+      display: flex; align-items: center; gap: 10px; margin: 4px 0 10px;
+      padding: 9px 12px; color: #526174; background: #effaff;
+      border-radius: 12px; font-size: 14px;
+    }
+    .thinking-robot[hidden] { display: none !important; }
+    .thinking-robot svg { width: 42px; height: 42px; animation: robot-bob .7s ease-in-out infinite alternate; }
+    @keyframes robot-bob {
+      from { transform: translateY(2px) rotate(-5deg); }
+      to { transform: translateY(-5px) rotate(5deg); }
+    }
+    #form, #calcForm { display: flex; gap: 8px; }
+    #message, #expression { flex: 1; min-width: 0; }
+    details { margin-top: 12px; padding: 12px; background: #fff; border: 1px solid #e5e7eb; border-radius: 10px; }
     summary { cursor: pointer; font-weight: bold; }
     #calcResult { min-height: 24px; margin-top: 8px; color: #334155; }
-    @media (max-width: 520px) {
+    @media (max-width: 650px) {
       header { align-items: flex-start; flex-direction: column; }
+      main { grid-template-columns: 1fr; }
+      .sidebar { max-height: 190px; overflow-y: auto; }
+      #chat { max-height: 50vh; }
       .message { max-width: 95%; }
     }
   </style>
@@ -80,7 +100,7 @@
         </svg>
         <strong>APISE</strong>
       </div>
-      <small>Your chat is saved in this browser on this device.</small>
+      <small>Chats are saved in this browser on this device.</small>
     </div>
     <label for="mode">Chat mode
       <select id="mode">
@@ -93,58 +113,127 @@
   </header>
 
   <main>
-    <div id="status">APISE is ready. Send a message to load the AI model.</div>
-    <div id="chat" aria-live="polite"></div>
+    <aside class="sidebar">
+      <button id="newChat" type="button">＋ New Chat</button>
+      <nav id="chatList" aria-label="Chat history"></nav>
+    </aside>
 
-    <form id="form">
-      <input id="message" type="text" placeholder="Write a message…" autocomplete="off" required>
-      <button id="send" type="submit">Send</button>
-    </form>
+    <section class="workspace">
+      <div id="status">APISE is ready. Send a message to load the AI model.</div>
+      <div id="thinkingRobot" class="thinking-robot" hidden aria-live="polite">
+        <svg viewBox="0 0 64 64" aria-hidden="true">
+          <path d="M32 12V7" stroke="#356477" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="32" cy="6" r="4" fill="#ffb45b"/>
+          <rect x="9" y="15" width="46" height="42" rx="15" fill="#bde8f5" stroke="#356477" stroke-width="3"/>
+          <rect x="16" y="23" width="32" height="22" rx="11" fill="white" stroke="#356477" stroke-width="2"/>
+          <circle cx="26" cy="33" r="4" fill="#29434e"/>
+          <circle cx="38" cy="33" r="4" fill="#29434e"/>
+          <path d="M27 39Q32 43 37 39" fill="none" stroke="#e58d78" stroke-width="2.5" stroke-linecap="round"/>
+        </svg>
+        <span>APISE is thinking…</span>
+      </div>
+      <div id="chat" aria-live="polite"></div>
 
-    <button id="clear" type="button">Clear saved chat</button>
-
-    <details>
-      <summary>Calculator</summary>
-      <p>Use numbers, +, −, ×, ÷, powers (^), and parentheses.</p>
-      <form id="calcForm">
-        <input id="expression" type="text" inputmode="decimal" placeholder="Example: (12 + 8) / 4">
-        <button type="submit">Calculate</button>
+      <form id="form">
+        <input id="message" type="text" placeholder="Write a message…" autocomplete="off" required>
+        <button id="send" type="submit">Send</button>
       </form>
-      <div id="calcResult" aria-live="polite"></div>
-    </details>
+
+      <details>
+        <summary>Calculator</summary>
+        <p>Use numbers, +, −, ×, ÷, powers (^), and parentheses.</p>
+        <form id="calcForm">
+          <input id="expression" type="text" inputmode="decimal" placeholder="Example: (12 + 8) / 4">
+          <button type="submit">Calculate</button>
+        </form>
+        <div id="calcResult" aria-live="polite"></div>
+      </details>
+    </section>
   </main>
 
   <script type="module">
     import * as webllm from "https://esm.run/@mlc-ai/web-llm";
 
     const model = "Qwen2.5-3B-Instruct-q4f16_1-MLC";
-    const storageKey = "apise-chat-v1";
-    const chat = document.getElementById("chat");
+    const chatsKey = "apise-chats-v1";
+    const activeKey = "apise-active-chat-v1";
+    const oldKey = "apise-chat-v1";
+
+    const chatBox = document.getElementById("chat");
+    const chatList = document.getElementById("chatList");
     const statusBox = document.getElementById("status");
-    const input = document.getElementById("message");
-    const sendButton = document.getElementById("send");
     const modePicker = document.getElementById("mode");
+    const sendButton = document.getElementById("send");
+    const newChatButton = document.getElementById("newChat");
+    const robot = document.getElementById("thinkingRobot");
 
-    let engine = null;
-    let history = [];
+    const modeInstructions = {
+      general: "Be friendly, clear, and useful.",
+      study: "Be a patient study tutor. Explain ideas step by step and help the student learn.",
+      research: "Help plan research and explain material the user provides. You cannot browse the live web. Do not invent sources or claim you checked a source.",
+      roleplay: "Join fictional roleplay while keeping it kind, non-explicit, and age-appropriate."
+    };
 
-    try {
-      const saved = JSON.parse(localStorage.getItem(storageKey) || "[]");
-      if (Array.isArray(saved)) {
-        history = saved.filter(item =>
-          (item.role === "user" || item.role === "assistant") &&
-          typeof item.content === "string"
-        );
-      }
-    } catch {
-      history = [];
+    function makeId() {
+      return Date.now().toString(36) + Math.random().toString(36).slice(2);
     }
 
-    function saveHistory() {
+    function makeTitle(text) {
+      const clean = text.trim().replace(/\s+/g, " ");
+      return clean.length > 28 ? clean.slice(0, 28) + "…" : (clean || "New chat");
+    }
+
+    function makeChat(messages = [], mode = "general", title = "New chat", id = makeId()) {
+      const cleanMessages = Array.isArray(messages)
+        ? messages.filter(m =>
+            (m.role === "user" || m.role === "assistant") &&
+            typeof m.content === "string")
+        : [];
+      const firstUser = cleanMessages.find(m => m.role === "user");
+      return {
+        id,
+        title: title === "New chat" && firstUser ? makeTitle(firstUser.content) : title,
+        mode: modeInstructions[mode] ? mode : "general",
+        messages: cleanMessages
+      };
+    }
+
+    let chats = [];
+    try {
+      const saved = JSON.parse(localStorage.getItem(chatsKey) || "null");
+      if (Array.isArray(saved)) {
+        chats = saved
+          .filter(c => c && Array.isArray(c.messages))
+          .map(c => makeChat(c.messages, c.mode, c.title || "New chat", c.id || makeId()));
+      }
+    } catch {
+      chats = [];
+    }
+
+    if (chats.length === 0) {
+      let oldMessages = [];
       try {
-        localStorage.setItem(storageKey, JSON.stringify(history));
+        const oldSaved = JSON.parse(localStorage.getItem(oldKey) || "[]");
+        if (Array.isArray(oldSaved)) oldMessages = oldSaved;
+      } catch {}
+      chats = [makeChat(oldMessages)];
+    }
+
+    let activeChatId = localStorage.getItem(activeKey);
+    if (!chats.some(c => c.id === activeChatId)) activeChatId = chats[0].id;
+    let engine = null;
+    let busy = false;
+
+    function activeChat() {
+      return chats.find(c => c.id === activeChatId) || chats[0];
+    }
+
+    function saveChats() {
+      try {
+        localStorage.setItem(chatsKey, JSON.stringify(chats));
+        localStorage.setItem(activeKey, activeChatId);
       } catch {
-        statusBox.textContent = "Couldn’t save this chat in the browser.";
+        statusBox.textContent = "Couldn’t save chats in this browser.";
       }
     }
 
@@ -152,62 +241,90 @@
       const bubble = document.createElement("div");
       bubble.className = `message ${kind}`;
       bubble.textContent = text;
-      chat.appendChild(bubble);
+      chatBox.appendChild(bubble);
       bubble.scrollIntoView({ behavior: "smooth", block: "end" });
       return bubble;
     }
-function addListenButton(bubble) {
-  const reply = bubble.textContent.trim();
-  if (!reply || !("speechSynthesis" in window)) return;
 
-  bubble.dataset.reply = reply;
+    function addListenButton(bubble) {
+      const reply = bubble.textContent.trim();
+      if (!reply || !("speechSynthesis" in window)) return;
+      bubble.dataset.reply = reply;
 
-  const button = document.createElement("button");
-  button.type = "button";
-  button.className = "listen-button";
-  button.textContent = "🔊 Listen";
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "listen-button";
+      button.textContent = "🔊 Listen";
+      button.addEventListener("click", () => {
+        window.speechSynthesis.cancel();
+        const voice = new SpeechSynthesisUtterance(bubble.dataset.reply);
+        voice.lang = "en-AU";
+        window.speechSynthesis.speak(voice);
+      });
+      bubble.appendChild(button);
+    }
 
-  button.addEventListener("click", () => {
-    window.speechSynthesis.cancel();
-    const voice = new SpeechSynthesisUtterance(bubble.dataset.reply);
-    voice.lang = "en-AU";
-    window.speechSynthesis.speak(voice);
-  });
+    function renderChatList() {
+      chatList.replaceChildren();
+      for (const item of chats) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "chat-choice" + (item.id === activeChatId ? " active" : "");
+        button.textContent = item.title;
+        button.disabled = busy;
+        button.addEventListener("click", () => {
+          if (busy) return;
+          activeChatId = item.id;
+          modePicker.value = activeChat().mode;
+          saveChats();
+          renderAll();
+        });
+        chatList.appendChild(button);
+      }
+      newChatButton.disabled = busy;
+    }
 
-  bubble.appendChild(button);
-}
-    function renderHistory() {
-      chat.replaceChildren();
-      if (history.length === 0) {
+    function renderMessages() {
+      chatBox.replaceChildren();
+      const messages = activeChat().messages;
+      if (messages.length === 0) {
         addBubble("Hi! I’m APISE. Choose a mode and send a message to get started.", "ai");
         return;
       }
-      for (const item of history) {
-const bubble = addBubble(item.content, item.role === "user" ? "user" : "ai");
-if (item.role === "assistant") addListenButton(bubble);
+      for (const item of messages) {
+        const bubble = addBubble(item.content, item.role === "user" ? "user" : "ai");
+        if (item.role === "assistant") addListenButton(bubble);
       }
     }
-    renderHistory();
 
-    const modeInstructions = {
-      general: "Be friendly, clear, and useful.",
-      study: "Act as a patient study tutor. Explain ideas step by step, give examples, and help the student learn rather than only giving answers.",
-      research: "Help plan research and explain material the user provides. You cannot browse the live web. Do not invent sources or claim you checked a source; ask the user to paste text or details when needed.",
-      roleplay: "Join fictional roleplay while keeping it light, respectful, and age-appropriate."
-    };
-
-    function systemPrompt() {
-      const today = new Intl.DateTimeFormat("en-AU", { dateStyle: "full" }).format(new Date());
-      return `You are APISE, a helpful AI assistant. Today's date is ${today}. ${modeInstructions[modePicker.value]}`;
+    function renderAll() {
+      renderChatList();
+      modePicker.value = activeChat().mode;
+      renderMessages();
     }
+    renderAll();
+
+    newChatButton.addEventListener("click", () => {
+      if (busy) return;
+      const item = makeChat();
+      chats.unshift(item);
+      activeChatId = item.id;
+      saveChats();
+      renderAll();
+      document.getElementById("message").focus();
+    });
+
+    modePicker.addEventListener("change", () => {
+      activeChat().mode = modePicker.value;
+      saveChats();
+    });
 
     async function loadModel() {
       if (engine) return engine;
       if (!navigator.gpu) {
         throw new Error("This browser or device doesn’t support WebGPU. Try an up-to-date Google Chrome on a compatible device.");
       }
-
-      statusBox.textContent = "Downloading and loading the AI model. The first download may take a while…";
+      statusBox.textContent = "Loading the AI model. The first download may take a while…";
       engine = await webllm.CreateMLCEngine(model, {
         initProgressCallback: progress => {
           statusBox.textContent = progress.text || "Loading the AI model…";
@@ -217,28 +334,46 @@ if (item.role === "assistant") addListenButton(bubble);
       return engine;
     }
 
+    function setBusy(value) {
+      busy = value;
+      sendButton.disabled = value;
+      newChatButton.disabled = value;
+      modePicker.disabled = value;
+      renderChatList();
+      robot.hidden = !value;
+    }
+
+    function systemPrompt(chat) {
+      const today = new Intl.DateTimeFormat("en-AU", { dateStyle: "full" }).format(new Date());
+      return `You are APISE, a helpful AI assistant. Today's date is ${today}. ${modeInstructions[chat.mode]}`;
+    }
+
     document.getElementById("form").addEventListener("submit", async event => {
       event.preventDefault();
+      if (busy) return;
+
+      const input = document.getElementById("message");
       const text = input.value.trim();
       if (!text) return;
 
+      const chat = activeChat();
       input.value = "";
-      history.push({ role: "user", content: text });
-      saveHistory();
+      chat.messages.push({ role: "user", content: text });
+      if (chat.title === "New chat") chat.title = makeTitle(text);
+      saveChats();
+      renderChatList();
       addBubble(text, "user");
 
       const replyBubble = addBubble("Thinking…", "ai");
-      sendButton.disabled = true;
+      setBusy(true);
 
       try {
         const ai = await loadModel();
-        const promptMessages = [
-          { role: "system", content: systemPrompt() },
-          ...history.slice(-20)
-        ];
-
         const stream = await ai.chat.completions.create({
-          messages: promptMessages,
+          messages: [
+            { role: "system", content: systemPrompt(chat) },
+            ...chat.messages.slice(-20)
+          ],
           temperature: 0.7,
           max_tokens: 250,
           stream: true
@@ -246,40 +381,32 @@ if (item.role === "assistant") addListenButton(bubble);
 
         let reply = "";
         for await (const chunk of stream) {
-          const part = chunk.choices?.[0]?.delta?.content || "";
-          reply += part;
+          reply += chunk.choices?.[0]?.delta?.content || "";
           if (reply) replyBubble.textContent = reply;
         }
-
         if (!reply) reply = "I couldn’t make a response.";
         replyBubble.textContent = reply;
         addListenButton(replyBubble);
-        history.push({ role: "assistant", content: reply });
-        saveHistory();
-        statusBox.textContent = "Reply complete. Chat saved in this browser.";
+        chat.messages.push({ role: "assistant", content: reply });
+        saveChats();
+        statusBox.textContent = "Reply complete. Chats are saved in this browser.";
       } catch (error) {
         replyBubble.textContent = error.message || "Something went wrong while starting the AI.";
         statusBox.textContent = "APISE couldn’t complete that message.";
       } finally {
-        sendButton.disabled = false;
-        input.focus();
+        setBusy(false);
+        document.getElementById("message").focus();
       }
-    });
-
-    document.getElementById("clear").addEventListener("click", () => {
-      history = [];
-      localStorage.removeItem(storageKey);
-      renderHistory();
-      statusBox.textContent = "Saved chat cleared from this browser.";
     });
 
     function calculate(expression) {
       const compact = expression.replace(/\s+/g, "");
       const tokens = compact.match(/\d+(?:\.\d*)?|\.\d+|[()+\-*/^]/g);
-      if (!tokens || tokens.join("") !== compact) throw new Error("Use only numbers and + − × ÷ ^ ( ).");
+      if (!tokens || tokens.join("") !== compact) {
+        throw new Error("Use numbers and + − × ÷ ^ ( ).");
+      }
 
       let index = 0;
-
       function primary() {
         const token = tokens[index++];
         if (token === "(") {
@@ -292,7 +419,6 @@ if (item.role === "assistant") addListenButton(bubble);
         }
         return Number(token);
       }
-
       function power() {
         const base = primary();
         if (tokens[index] === "^") {
@@ -301,13 +427,11 @@ if (item.role === "assistant") addListenButton(bubble);
         }
         return base;
       }
-
       function unary() {
         if (tokens[index] === "+") { index++; return unary(); }
         if (tokens[index] === "-") { index++; return -unary(); }
         return power();
       }
-
       function multiplyDivide() {
         let value = unary();
         while (tokens[index] === "*" || tokens[index] === "/") {
@@ -318,7 +442,6 @@ if (item.role === "assistant") addListenButton(bubble);
         }
         return value;
       }
-
       function addSubtract() {
         let value = multiplyDivide();
         while (tokens[index] === "+" || tokens[index] === "-") {
@@ -340,8 +463,7 @@ if (item.role === "assistant") addListenButton(bubble);
       event.preventDefault();
       const resultBox = document.getElementById("calcResult");
       try {
-        const result = calculate(document.getElementById("expression").value);
-        resultBox.textContent = `Answer: ${result}`;
+        resultBox.textContent = `Answer: ${calculate(document.getElementById("expression").value)}`;
       } catch (error) {
         resultBox.textContent = error.message;
       }
